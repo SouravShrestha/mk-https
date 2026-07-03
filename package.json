@@ -1,0 +1,49 @@
+{
+  "name": "mk-https",
+  "version": "1.0.0",
+  "description": "Zero to https://myapp.local in one command. Wraps mkcert to generate trusted local certs, manage /etc/hosts entries, and print framework config snippets.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "mk-https": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "execa": "^9.3.0",
+    "ora": "^8.0.1",
+    "semver": "^7.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/semver": "^7.5.8",
+    "tsup": "^8.1.0",
+    "typescript": "^5.5.0",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mkcert",
+    "https",
+    "local",
+    "ssl",
+    "certificates",
+    "cli",
+    "dev",
+    "localhost"
+  ],
+  "license": "MIT"
+}
