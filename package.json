@@ -23,7 +23,7 @@
     "hosts",
     "local-ssl"
   ],
-  "author": "",
+  "author": "cbsdev <souravshrestha@cbsdev.me>",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/souravshrestha/mk-https/issues"
