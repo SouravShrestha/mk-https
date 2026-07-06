@@ -1,0 +1,67 @@
+{
+  "name": "mk-https",
+  "version": "1.0.0",
+  "description": "Zero to https://myapp.local in one command. Wraps mkcert to generate trusted local certs, manage /etc/hosts entries, and print framework config snippets for Next.js, Vite, Express, and Angular.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/souravshrestha/mk-https.git"
+  },
+  "keywords": [
+    "mkcert",
+    "https",
+    "local",
+    "ssl",
+    "tls",
+    "certificates",
+    "cli",
+    "dev",
+    "localhost",
+    "nextjs",
+    "vite",
+    "express",
+    "angular",
+    "hosts",
+    "local-ssl"
+  ],
+  "author": "cbsdev <souravshrestha@cbsdev.me>",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/souravshrestha/mk-https/issues"
+  },
+  "homepage": "https://github.com/souravshrestha/mk-https#readme",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "mk-https": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "execa": "^9.3.0",
+    "ora": "^8.0.1",
+    "semver": "^7.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/semver": "^7.5.8",
+    "tsup": "^8.1.0",
+    "typescript": "^5.5.0",
+    "vitest": "^1.6.0"
+  }
+}
