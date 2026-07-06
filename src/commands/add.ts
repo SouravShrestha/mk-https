@@ -19,7 +19,7 @@ export async function addCommand(domain: string, options: AddOptions): Promise<v
   if (!validateDomain(trimmed)) {
     process.stderr.write(
       chalk.red(
-        `Invalid domain: "${trimmed}". Domain must be a valid .local hostname (e.g. api.myapp.local).\n`,
+        `Invalid domain: "${trimmed}". Domain must be a valid local hostname (e.g. api.myapp.local, api.myapp.test).\n`,
       ),
     );
     process.exit(1);

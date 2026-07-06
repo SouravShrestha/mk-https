@@ -5,7 +5,7 @@ import { X509Certificate } from 'node:crypto';
 import chalk from 'chalk';
 import { readConfig } from '../lib/config.js';
 import { getHostedDomains } from '../lib/hosts.js';
-import { isCATrusted } from '../lib/mkcert.js';
+import { caRootExists } from '../lib/mkcert.js';
 
 const WARN_DAYS = 30;
 
@@ -66,7 +66,7 @@ export async function statusCommand(): Promise<void> {
   }
 
   // CA trust
-  const caOk = await isCATrusted();
+  const caOk = await caRootExists();
   process.stdout.write(
     caOk
       ? chalk.green('✔ Local CA trusted\n')

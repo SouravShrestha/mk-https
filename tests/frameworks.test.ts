@@ -199,4 +199,10 @@ describe('getConfigSnippet', () => {
     expect(snippet).toContain(CERT);
     expect(snippet).toContain(KEY);
   });
+
+  it('generates a Next.js snippet with version-specific output', () => {
+    const snippet = getConfigSnippet('nextjs', CERT, KEY, '14.0.0');
+    expect(snippet).toContain('experimental');
+    expect(snippet).toContain('App Router');
+  });
 });

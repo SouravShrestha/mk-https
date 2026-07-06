@@ -4,7 +4,7 @@ import path from 'node:path';
 import semver from 'semver';
 import type { Framework } from '../types.js';
 
-async function fileExists(...segments: string[]): Promise<boolean> {
+function fileExists(...segments: string[]): boolean {
   return existsSync(path.resolve(process.cwd(), ...segments));
 }
 
@@ -25,15 +25,15 @@ export async function detectFramework(): Promise<Framework | null> {
   // Check explicit config files first
   const nextConfigs = ['next.config.ts', 'next.config.js', 'next.config.mjs', 'next.config.cjs'];
   for (const f of nextConfigs) {
-    if (await fileExists(f)) return 'nextjs';
+    if (fileExists(f)) return 'nextjs';
   }
 
   const viteConfigs = ['vite.config.ts', 'vite.config.js', 'vite.config.mjs'];
   for (const f of viteConfigs) {
-    if (await fileExists(f)) return 'vite';
+    if (fileExists(f)) return 'vite';
   }
 
-  if (await fileExists('angular.json')) return 'angular';
+  if (fileExists('angular.json')) return 'angular';
 
   // Fall back to package.json dependencies
   const pkg = await readJson('package.json');
@@ -67,10 +67,11 @@ export function getConfigSnippet(
   framework: Framework,
   certPath: string,
   keyPath: string,
+  nextjsVersion?: string | null,
 ): string {
   switch (framework) {
     case 'nextjs':
-      return getNextjsSnippet(certPath, keyPath, null);
+      return getNextjsSnippet(certPath, keyPath, nextjsVersion ?? null);
     case 'vite':
       return getViteSnippet(certPath, keyPath);
     case 'express':

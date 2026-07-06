@@ -1,10 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
 
 const MARKER_START = '# mk-https:start';
 const MARKER_END = '# mk-https:end';
-const LABEL_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/;
+const ALLOWED_TLDS = ['.local', '.test', '.localhost', '.internal'];
 
 export function hostsPath(): string {
   if (process.platform === 'win32') {
@@ -20,7 +19,8 @@ export function hostsPath(): string {
 }
 
 export function validateDomain(domain: string): boolean {
-  if (!domain.endsWith('.local')) return false;
+  if (!ALLOWED_TLDS.some((tld) => domain.endsWith(tld))) return false;
+  const LABEL_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/;
   const labels = domain.split('.');
   if (labels.length < 2) return false;
   return labels.every((label) => LABEL_REGEX.test(label));
@@ -39,7 +39,7 @@ export function hasMarkers(content: string): boolean {
 }
 
 function buildDomainLines(domains: string[]): string {
-  return domains.map((d) => `127.0.0.1 ${d}`).join('\n');
+  return domains.flatMap((d) => [`127.0.0.1 ${d}`, `::1 ${d}`]).join('\n');
 }
 
 export function insertMarkersBlock(content: string, domains: string[]): string {
@@ -112,9 +112,10 @@ export async function getHostedDomains(): Promise<string[]> {
   return block
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => line.startsWith('127.0.0.1 '))
-    .map((line) => line.slice('127.0.0.1 '.length).trim());
+    .filter((line) => line.startsWith('127.0.0.1 ') || line.startsWith('::1 '))
+    .map((line) => {
+      if (line.startsWith('127.0.0.1 ')) return line.slice('127.0.0.1 '.length).trim();
+      return line.slice('::1 '.length).trim();
+    })
+    .filter((domain, index, arr) => arr.indexOf(domain) === index);
 }
-
-// Suppress unused import warning for `os` — used transitively via hostsPath on Windows
-void (os.platform);

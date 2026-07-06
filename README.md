@@ -28,7 +28,7 @@ npx mk-https init
 
 Set up HTTPS for the current project from scratch.
 
-- Prompts for domain(s) if no config file exists yet
+- Prompts for domain(s) if no config file exists yet (or pass `--domain` to skip the prompt)
 - Auto-detects your framework (Next.js, Vite, Angular, Express) from config files and `package.json`
 - Installs `mkcert` if it is not already present
 - Installs the local CA if not yet trusted
@@ -40,13 +40,16 @@ Set up HTTPS for the current project from scratch.
 
 ```bash
 mk-https init
+
+# Non-interactive (for CI/scripts):
+mk-https init --domain myapp.local --domain api.myapp.local
 ```
 
 ### `mk-https add <domain>`
 
 Add an additional domain to the existing HTTPS setup.
 
-- Validates the domain format (must end in `.local`)
+- Validates the domain format (must end in `.local`, `.test`, `.localhost`, or `.internal`)
 - Regenerates the certificate to cover all domains
 - Adds the new entry to `/etc/hosts`
 - Updates `mk-https.json`
@@ -202,8 +205,8 @@ ng serve --ssl --ssl-key .mk-https/key.pem --ssl-cert .mk-https/cert.pem
 ## How it works
 
 1. **mkcert** creates a local Certificate Authority (CA) and installs it into the OS cert store (and Chrome/Edge on macOS/Windows).
-2. mk-https uses that CA to issue a certificate for your `.local` domain(s).
-3. Entries are added to `/etc/hosts` so the domain resolves to `127.0.0.1`.
+2. mk-https uses that CA to issue a certificate for your local domain(s) (`.local`, `.test`, `.localhost`, or `.internal`).
+3. Entries are added to `/etc/hosts` so the domain resolves to `127.0.0.1` and `::1` (IPv6).
 4. Your browser trusts the cert because it trusts the local CA.
 
 ### Firefox

@@ -41,10 +41,22 @@ describe('validateDomain', () => {
     expect(validateDomain('my-app-v2.local')).toBe(true);
   });
 
-  it('rejects domains not ending in .local', () => {
+  it('rejects domains not ending in an allowed TLD', () => {
     expect(validateDomain('myapp.com')).toBe(false);
     expect(validateDomain('myapp')).toBe(false);
-    expect(validateDomain('myapp.internal')).toBe(false);
+  });
+
+  it('accepts .test domains', () => {
+    expect(validateDomain('myapp.test')).toBe(true);
+    expect(validateDomain('api.myapp.test')).toBe(true);
+  });
+
+  it('accepts .localhost domains', () => {
+    expect(validateDomain('myapp.localhost')).toBe(true);
+  });
+
+  it('accepts .internal domains', () => {
+    expect(validateDomain('myapp.internal')).toBe(true);
   });
 
   it('rejects labels starting with a hyphen', () => {
@@ -100,10 +112,12 @@ describe('insertMarkersBlock', () => {
     );
   });
 
-  it('handles multiple domains', () => {
+  it('handles multiple domains with IPv4 and IPv6', () => {
     const result = insertMarkersBlock('', ['myapp.local', 'api.myapp.local']);
     expect(result).toContain('127.0.0.1 myapp.local');
+    expect(result).toContain('::1 myapp.local');
     expect(result).toContain('127.0.0.1 api.myapp.local');
+    expect(result).toContain('::1 api.myapp.local');
   });
 
   it('adds a separator newline when content does not end with newline', () => {
@@ -134,10 +148,12 @@ describe('replaceMarkersBlock', () => {
     expect(result).toContain('# mk-https:end');
   });
 
-  it('replaces with multiple domains', () => {
+  it('replaces with multiple domains including IPv6', () => {
     const result = replaceMarkersBlock(existing, ['a.local', 'b.local']);
     expect(result).toContain('127.0.0.1 a.local');
+    expect(result).toContain('::1 a.local');
     expect(result).toContain('127.0.0.1 b.local');
+    expect(result).toContain('::1 b.local');
   });
 
   it('preserves content outside markers', () => {
@@ -245,9 +261,9 @@ describe('removeHostsEntries', () => {
 // ── getHostedDomains ────────────────────────────────────────────────────────
 
 describe('getHostedDomains', () => {
-  it('returns domains from the marker block', async () => {
+  it('returns domains from the marker block (deduped across IPv4 and IPv6)', async () => {
     const content =
-      '# mk-https:start\n127.0.0.1 myapp.local\n127.0.0.1 api.myapp.local\n# mk-https:end\n';
+      '# mk-https:start\n127.0.0.1 myapp.local\n::1 myapp.local\n127.0.0.1 api.myapp.local\n::1 api.myapp.local\n# mk-https:end\n';
     mockReadFile.mockResolvedValue(content as never);
 
     const domains = await getHostedDomains();

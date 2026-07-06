@@ -7,7 +7,7 @@ import { requireElevation } from '../lib/elevation.js';
 import { validateDomain, syncHostsEntries } from '../lib/hosts.js';
 import { readConfig, writeConfig, configExists, CONFIG_DIR, CONFIG_VERSION } from '../lib/config.js';
 import { addToGitignore } from '../lib/gitignore.js';
-import { ensureMkcert, installCA, isCATrusted, generateCert } from '../lib/mkcert.js';
+import { ensureMkcert, installCA, caRootExists, generateCert } from '../lib/mkcert.js';
 import { detectFramework, getNextjsVersion, getConfigSnippet, getNextjsSnippet } from '../lib/frameworks.js';
 import type { Framework, MkHttpsConfig } from '../types.js';
 
@@ -16,13 +16,14 @@ const KEY_PATH = path.join(CONFIG_DIR, 'key.pem');
 
 interface InitOptions {
   elevated: boolean;
+  domains?: string[];
 }
 
 async function promptDomains(): Promise<string[]> {
   const domain = await input({
     message: 'Primary domain (e.g. myapp.local):',
     validate: (raw: string) =>
-      validateDomain(raw.trim()) || 'Must be a valid .local domain (e.g. myapp.local)',
+      validateDomain(raw.trim()) || 'Must be a valid local domain (e.g. myapp.local, myapp.test)',
   });
 
   const extra = await input({
@@ -53,15 +54,26 @@ export async function initCommand(options: InitOptions): Promise<void> {
   let domains: string[];
   let framework: Framework | null;
   let fromExisting = false;
+  let existing: MkHttpsConfig | undefined;
 
   if (configExists()) {
-    const existing = await readConfig();
+    existing = await readConfig();
     domains = existing.domains;
     framework = existing.framework;
     fromExisting = true;
     process.stdout.write(
       chalk.dim(`Using existing config: ${domains.join(', ')}\n`),
     );
+  } else if (options.domains?.length) {
+    const invalid = options.domains.filter((d) => !validateDomain(d));
+    if (invalid.length) {
+      throw new Error(`Invalid domain(s): ${invalid.join(', ')}`);
+    }
+    domains = options.domains;
+    framework = await detectFramework();
+    if (framework) {
+      process.stdout.write(chalk.dim(`Detected framework: ${framework}\n`));
+    }
   } else {
     domains = await promptDomains();
     framework = await detectFramework();
@@ -74,7 +86,7 @@ export async function initCommand(options: InitOptions): Promise<void> {
   await ensureMkcert();
 
   // Install CA if not yet trusted
-  if (!(await isCATrusted())) {
+  if (!(await caRootExists())) {
     process.stdout.write(
       chalk.yellow('Local CA not found — installing (this runs mkcert -install)...\n'),
     );
@@ -112,7 +124,7 @@ export async function initCommand(options: InitOptions): Promise<void> {
   // Write config
   const now = new Date().toISOString();
   const config: MkHttpsConfig = fromExisting
-    ? { ...(await readConfig()), updatedAt: now }
+    ? { ...existing!, updatedAt: now }
     : {
         version: CONFIG_VERSION,
         domains,

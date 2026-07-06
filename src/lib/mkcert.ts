@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { chown } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { execa } from 'execa';
@@ -122,7 +122,7 @@ export async function getCARootPath(): Promise<string> {
   return result.stdout.trim();
 }
 
-export async function isCATrusted(): Promise<boolean> {
+export async function caRootExists(): Promise<boolean> {
   try {
     const caRoot = await getCARootPath();
     return (
@@ -147,6 +147,29 @@ export async function installCA(): Promise<void> {
   }
 }
 
+/**
+ * Returns the original (pre-sudo) uid/gid from the environment, or null if
+ * the process was not launched via sudo / is already running as that user.
+ * POSIX-only — not applicable on Windows.
+ */
+function getSudoOriginalUser(): { uid: number; gid: number } | null {
+  const uid = parseInt(process.env['SUDO_UID'] ?? '', 10);
+  const gid = parseInt(process.env['SUDO_GID'] ?? '', 10);
+  if (isNaN(uid) || isNaN(gid)) return null;
+  // No-op if we're already running as that user (getuid is POSIX-only)
+  if (typeof process.getuid === 'function' && process.getuid() === uid) return null;
+  return { uid, gid };
+}
+
+/**
+ * On Windows, the elevated process is spawned via UAC with no equivalent of
+ * SUDO_UID. Grant read access to the built-in Users group so any logged-in
+ * user can read the cert files without elevation.
+ */
+async function grantReadToUsersWindows(filePath: string): Promise<void> {
+  await execa('icacls', [filePath, '/grant', 'Users:R'], { reject: false });
+}
+
 export async function generateCert(
   domains: string[],
   certPath: string,
@@ -157,4 +180,23 @@ export async function generateCert(
     ['-cert-file', certPath, '-key-file', keyPath, ...domains],
     { stdio: 'inherit' },
   );
+
+  if (process.platform === 'win32') {
+    // Windows: UAC elevation leaves files accessible only to SYSTEM/Administrators.
+    // Grant read to the Users group so the dev server can open them normally.
+    await Promise.all([
+      grantReadToUsersWindows(certPath),
+      grantReadToUsersWindows(keyPath),
+    ]);
+  } else {
+    // POSIX: mkcert ran as root via sudo. Restore ownership to the original user
+    // using the SUDO_UID/SUDO_GID env vars that sudo sets automatically.
+    const originalUser = getSudoOriginalUser();
+    if (originalUser) {
+      await Promise.all([
+        chown(certPath, originalUser.uid, originalUser.gid),
+        chown(keyPath, originalUser.uid, originalUser.gid),
+      ]);
+    }
+  }
 }

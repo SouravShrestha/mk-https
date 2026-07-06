@@ -4,7 +4,7 @@ import path from 'node:path';
 import { X509Certificate } from 'node:crypto';
 import chalk from 'chalk';
 import { execa } from 'execa';
-import { detectMkcert, isCATrusted, getCARootPath } from './mkcert.js';
+import { detectMkcert, caRootExists, getCARootPath } from './mkcert.js';
 import { getHostedDomains } from './hosts.js';
 import { readConfig, CONFIG_VERSION } from './config.js';
 import type { MkHttpsConfig } from '../types.js';
@@ -67,7 +67,7 @@ export async function runDoctor(config?: MkHttpsConfig): Promise<void> {
   check(mkcertPath !== null, 'mkcert installed', mkcertPath ?? undefined);
 
   // 2. Local CA trusted
-  const caOk = await isCATrusted();
+  const caOk = await caRootExists();
   let caDetail: string | undefined;
   if (caOk) {
     try {

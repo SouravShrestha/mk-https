@@ -2,7 +2,7 @@ import path from 'node:path';
 import chalk from 'chalk';
 import ora from 'ora';
 import { requireElevation } from '../lib/elevation.js';
-import { syncHostsEntries, removeHostsEntries } from '../lib/hosts.js';
+import { syncHostsEntries } from '../lib/hosts.js';
 import { readConfig, writeConfig } from '../lib/config.js';
 import { generateCert } from '../lib/mkcert.js';
 
@@ -51,11 +51,7 @@ export async function removeCommand(domain: string, options: RemoveOptions): Pro
 
   const hostsSpinner = ora(`Removing ${trimmed} from /etc/hosts...`).start();
   try {
-    if (newDomains.length > 0) {
-      await syncHostsEntries(newDomains);
-    } else {
-      await removeHostsEntries();
-    }
+    await syncHostsEntries(newDomains);
     hostsSpinner.succeed('/etc/hosts updated');
   } catch (err) {
     hostsSpinner.fail('Failed to update /etc/hosts');
